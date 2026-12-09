@@ -19,6 +19,3 @@ and interim and final transcripts stream back. Language is auto-detected, includ
 4. Deploy, then open the onrender.com URL (HTTPS, so the microphone works).
 
 Free instances sleep when idle, so the first load after a break takes about a minute.
-
-## API
-POST/GET /api/transcriptions, GET/PUT/DELETE /api/transcriptions/{id}, WebSocket /ws/transcribe
