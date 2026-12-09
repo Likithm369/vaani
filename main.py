@@ -1,15 +1,14 @@
-import io, os, datetime as dt
+import os, asyncio, datetime as dt
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
-from starlette.concurrency import run_in_threadpool
 
-# ---------- Database (SQLite locally, PostgreSQL/MySQL in the cloud via DATABASE_URL) ----------
+# ---------- Database: SQLite locally, PostgreSQL (Neon) in the cloud via DATABASE_URL ----------
 DB_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db").replace("postgres://", "postgresql://", 1)
-if DB_URL.startswith("postgresql://"):   # force the psycopg2 driver that is in requirements.txt
+if DB_URL.startswith("postgresql://"):   # use the psycopg2 driver listed in requirements.txt
     DB_URL = DB_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
@@ -40,43 +39,66 @@ def out(t: Transcription):
     return {"id": t.id, "text": t.text, "language": t.language,
             "created_at": t.created_at.isoformat() + "Z", "updated_at": t.updated_at.isoformat() + "Z"}
 
-# ---------- Speech to text: faster-whisper (open source, multilingual) ----------
-MODEL_SIZE = os.getenv("WHISPER_MODEL", "small")      # tiny / base / small / medium
-FORCE_LANG = os.getenv("WHISPER_LANG") or None         # e.g. "hi" to stop language flip-flopping
-# A mixed-script prompt nudges Whisper to write Hindi in Devanagari and English in Latin.
-PROMPT = "नमस्ते, आप कैसे हैं? Let's start the meeting, मुझे कुछ important बताना है."
-_model = None
+app = FastAPI(title="Vaani")
 
-def model():
-    global _model
-    if _model is None:
-        from faster_whisper import WhisperModel
-        _model = WhisperModel(MODEL_SIZE, device="cpu", compute_type="int8")
-    return _model
-
-def transcribe(audio: bytes, task: str = "transcribe", lang: str | None = None):
-    lang = lang or FORCE_LANG
-    prompt = PROMPT if lang in (None, "hi", "en") else None
-    segs, info = model().transcribe(io.BytesIO(audio), language=lang, task=task,
-                                    initial_prompt=prompt, vad_filter=True, beam_size=1)
-    return " ".join(s.text.strip() for s in segs).strip(), info.language
-
-app = FastAPI(title="Speech to Text")
+# ---------- Live transcription: browser mic -> this server -> Gemini Live API -> text back ----------
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-transcribe-live")
 
 @app.websocket("/ws/transcribe")
 async def ws_transcribe(ws: WebSocket):
     await ws.accept()
-    lang = ws.query_params.get("lang") or None
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        await ws.send_json({"type": "error", "text": "The server has no GEMINI_API_KEY set."})
+        await ws.close(); return
+    from google import genai
+    from google.genai import types
+    lang = ws.query_params.get("lang") or None          # empty = auto-detect any language
+    cfg = types.LiveConnectConfig(
+        response_modalities=["TEXT"],
+        input_audio_transcription=types.AudioTranscriptionConfig(language_codes=[lang] if lang else []),
+    )
     try:
-        while True:
-            chunk = await ws.receive_bytes()           # one complete webm/mp4 clip every few seconds
+        async with genai.Client(api_key=key).aio.live.connect(model=GEMINI_MODEL, config=cfg) as session:
+            async def downstream():
+                try:
+                    while True:
+                        async for r in session.receive():
+                            sc = r.server_content
+                            if not sc: continue
+                            i = getattr(sc, "interim_input_transcription", None)
+                            f = getattr(sc, "input_transcription", None)
+                            if i and i.text: await ws.send_json({"type": "interim", "text": i.text})
+                            if f and f.text: await ws.send_json({"type": "final", "text": f.text})
+                        await asyncio.sleep(0.05)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:
+                    try: await ws.send_json({"type": "error", "text": f"{type(e).__name__}: {e}"})
+                    except Exception: pass
+            task = asyncio.create_task(downstream())
+            await ws.send_json({"type": "ready"})
             try:
-                text, detected = await run_in_threadpool(transcribe, chunk, "transcribe", lang)
-                await ws.send_json({"text": text, "language": detected})
-            except Exception as e:
-                await ws.send_json({"error": str(e)})
+                while True:
+                    msg = await ws.receive()
+                    if msg["type"] == "websocket.disconnect": break
+                    if msg.get("bytes"):
+                        await session.send_realtime_input(audio=types.Blob(data=msg["bytes"], mime_type="audio/pcm;rate=16000"))
+                    elif msg.get("text") == "end":
+                        await session.send_realtime_input(audio_stream_end=True)
+                        await asyncio.sleep(2.5)         # let the last words arrive
+                        await ws.send_json({"type": "done"})
+                        break
+            finally:
+                task.cancel()
     except WebSocketDisconnect:
         pass
+    except Exception as e:
+        try: await ws.send_json({"type": "error", "text": f"{type(e).__name__}: {e}"})
+        except Exception: pass
+    finally:
+        try: await ws.close()
+        except Exception: pass
 
 # ---------- CRUD ----------
 @app.post("/api/transcriptions", status_code=201)
