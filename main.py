@@ -43,8 +43,8 @@ def out(t: Transcription):
 # ---------- Speech to text: faster-whisper (open source, multilingual) ----------
 MODEL_SIZE = os.getenv("WHISPER_MODEL", "small")      # tiny / base / small / medium
 FORCE_LANG = os.getenv("WHISPER_LANG") or None         # e.g. "hi" to stop language flip-flopping
-# A Hinglish prompt nudges Whisper to write Hindi words in Roman script next to English.
-PROMPT = "Hello, aap kaise hain? Main theek hoon. Let's start, mujhe kuch important batana hai."
+# A mixed-script prompt nudges Whisper to write Hindi in Devanagari and English in Latin.
+PROMPT = "नमस्ते, आप कैसे हैं? Let's start the meeting, मुझे कुछ important बताना है."
 _model = None
 
 def model():
