@@ -4,319 +4,344 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>वाणी · Vaani</title>
+<title>ವಾಣಿ Vaani · Live speech to text in any language</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Tiro+Devanagari+Hindi&family=Tiro+Kannada&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#f3f5f6; --ink:#111b21; --muted:#59666f; --line:#ccd4d9; --hi:#c4207a; --en:#0a6e78;
-    --mark:rgba(255,214,0,.5); --danger:#c62828;
-    --serif:"Tiro Devanagari Hindi","Noto Serif Devanagari",Georgia,serif;
+    --bg:#f3f5f6; --ink:#111b21; --muted:#59666f; --line:#ccd4d9;
+    --latn:#0a6e78; --deva:#c4207a; --knda:#a35f00; --oth:#6a3fc9; --mark:rgba(255,214,0,.5); --danger:#c62828;
+    --serif:"Tiro Devanagari Hindi","Tiro Kannada","Noto Serif Devanagari","Noto Serif Kannada",Georgia,serif;
     --ui:"Instrument Sans",system-ui,sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0e1316; --ink:#eaf0f2; --muted:#93a1aa; --line:#26323a; --hi:#ff7ab8; --en:#52d0db; --mark:rgba(255,214,0,.3); --danger:#ff8a80; }
+    :root { --bg:#0e1316; --ink:#eaf0f2; --muted:#93a1aa; --line:#26323a; --latn:#52d0db; --deva:#ff7ab8; --knda:#ffb347; --oth:#b69cff; --mark:rgba(255,214,0,.3); --danger:#ff8a80; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:400 1rem/1.55 var(--ui); }
-  main { max-width:1120px; margin:0 auto; padding:clamp(20px,4vw,48px) clamp(16px,4vw,40px) 96px; }
-  :focus-visible { outline:3px solid var(--en); outline-offset:3px; }
-  .hi { color:var(--hi); } .en { color:var(--en); }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:400 1rem/1.6 var(--ui); }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 clamp(16px,4vw,40px); }
+  section { padding-top:clamp(56px,9vw,112px); scroll-margin-top:56px; }
+  :focus-visible { outline:3px solid var(--latn); outline-offset:3px; }
+  .s-latn { color:var(--latn); } .s-deva { color:var(--deva); } .s-knda { color:var(--knda); } .s-oth { color:var(--oth); }
+  h2 { font:400 clamp(2rem,5vw,3.2rem)/1.15 var(--serif); margin:0 0 8px; }
+  .sub { color:var(--muted); max-width:56ch; margin:0 0 36px; }
 
-  header { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 40px; flex-wrap:wrap; }
-  h1 { font:400 clamp(5rem,17vw,11rem)/1.15 var(--serif); margin:0; letter-spacing:-0.02em; }
-  .tag { max-width:30ch; margin:0 0 clamp(12px,3vw,28px); color:var(--muted); }
-  .tag b { color:var(--ink); font-weight:600; }
-  #trace { display:block; width:100%; height:72px; margin:4px 0 36px; }
+  /* nav */
+  .nav { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); }
+  .nav .wrap { display:flex; align-items:center; gap:28px; height:56px; }
+  .brand { display:flex; align-items:baseline; gap:10px; color:var(--ink); text-decoration:none; margin-right:auto; }
+  .brand .kn { font:400 1.9rem/1 "Tiro Kannada",var(--serif); } .brand b { font-weight:600; }
+  .nav a.l { color:var(--muted); text-decoration:none; font-weight:600; font-size:.95rem; } .nav a.l:hover { color:var(--ink); }
+  .btn { display:inline-flex; align-items:center; font:600 .95rem var(--ui); min-height:40px; padding:0 20px; border:2px solid var(--ink); background:var(--ink); color:var(--bg); border-radius:2px; cursor:pointer; text-decoration:none; }
+  .btn.big { min-height:52px; padding:0 28px; font-size:1.05rem; }
+  .link { font:600 .92rem var(--ui); background:none; border:0; padding:6px 0; min-height:36px; color:var(--ink); text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+  .link:hover { color:var(--deva); } .link.danger { color:var(--danger); }
 
-  /* one grid for everything: a narrow margin and a wide text column */
+  /* hero */
+  .hero { padding-top:clamp(40px,8vw,96px); }
+  h1 { font:400 clamp(2.8rem,8vw,6rem)/1.12 var(--serif); letter-spacing:-0.02em; margin:0; max-width:14ch; }
+  .lede { font-size:1.2rem; max-width:52ch; color:var(--muted); margin:20px 0 0; }
+  .demo { font:400 clamp(1.7rem,4.2vw,3rem)/1.5 var(--serif); margin:40px 0 4px; }
+  .cap { color:var(--muted); font-size:.92rem; margin:0 0 32px; }
+  .heroact { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+
+  /* recorder: narrow margin + wide text, one grid for the whole page */
   .sheet, .entry, .savedhead { display:grid; grid-template-columns:12rem minmax(0,1fr); column-gap:clamp(24px,4vw,56px); }
   .side { display:flex; flex-direction:column; gap:18px; align-items:flex-start; }
-
-  #toggle { width:76px; height:76px; border-radius:50%; border:2px solid var(--ink); background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; }
-  #toggle::after { content:""; width:30px; height:30px; border-radius:50%; background:var(--hi); transition:border-radius .15s, background .15s; }
+  #trace { display:block; width:100%; height:72px; margin:0 0 28px; }
+  #toggle { width:76px; height:76px; border-radius:50%; border:2px solid var(--ink); background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; flex:none; }
+  #toggle::after { content:""; width:30px; height:30px; border-radius:50%; background:var(--deva); transition:border-radius .15s, background .15s; }
   #toggle.on::after { border-radius:5px; background:var(--ink); }
   #toggle:disabled { opacity:.5; cursor:wait; }
   .rec { display:flex; align-items:center; gap:14px; }
-  #toggleLabel { font-weight:600; }
-  #clock { font-variant-numeric:tabular-nums; color:var(--muted); display:block; }
-  #status { color:var(--muted); min-height:1.55em; margin:0; }
+  #toggleLabel { font-weight:600; display:block; }
+  #clock { color:var(--muted); font-variant-numeric:tabular-nums; display:block; }
+  .live-dot { display:none; align-items:center; gap:8px; font-weight:600; } .live-dot::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--danger); }
+  .on-air .live-dot { display:flex; }
+  #status { color:var(--muted); margin:0; min-height:1.6em; }
   label.field { display:flex; flex-direction:column; gap:4px; font-size:.9rem; color:var(--muted); width:100%; }
   select, input[type=search] { font:inherit; color:var(--ink); background:transparent; border:0; border-bottom:2px solid var(--ink); border-radius:0; padding:6px 0; width:100%; }
   select option { color:#111; }
-  .mixbar { display:flex; height:6px; background:var(--line); width:100%; }
-  .mixbar i { display:block; flex-basis:0; } .mixbar i.hi { background:var(--hi); } .mixbar i.en { background:var(--en); }
-  .mixkey { display:flex; justify-content:space-between; font-size:.85rem; margin-top:6px; width:100%; }
-  .mixkey b { font-weight:600; }
-
+  .mixbar { display:flex; height:6px; background:var(--line); width:100%; } .mixbar i { display:block; flex-basis:0; background:currentColor; }
+  #legend { width:100%; font-size:.88rem; } #legend span { display:flex; justify-content:space-between; } #legend b { font-weight:600; }
   #transcript { font:400 clamp(1.7rem,4.2vw,3.1rem)/1.5 var(--serif); min-height:11rem; max-height:56vh; overflow:auto; overflow-wrap:anywhere; }
-  #transcript:empty::before { content:"Press Record and say something like “नमस्ते, let’s start the meeting.”"; color:var(--muted); }
-  .chunk { transition:box-shadow 1.6s ease; }
-  .chunk.fresh { box-shadow:inset 0 -.5em 0 var(--mark); }
+  #transcript:empty::before { content:"Press Record and start talking. Your words appear here as you say them."; color:var(--muted); }
+  .chunk { transition:box-shadow 1.6s ease; } .chunk.fresh { box-shadow:inset 0 -.5em 0 var(--mark); }
+  .interim { opacity:.55; }
 
-  .savedhead { margin-top:72px; align-items:end; padding-bottom:12px; }
-  h2 { font:600 1.1rem var(--ui); margin:0; } h2 small { font-weight:400; color:var(--muted); margin-left:6px; }
-  .entry { padding:28px 0; border-top:1px solid var(--line); }
+  /* saved */
+  .savedhead { align-items:end; padding-bottom:12px; } .savedhead h3 { font:600 1.1rem var(--ui); margin:0; } .savedhead small { font-weight:400; color:var(--muted); margin-left:6px; }
   ul { list-style:none; margin:0; padding:0; }
-  .stamp { display:flex; flex-direction:column; margin-bottom:10px; line-height:1.35; }
-  .stamp b { font-weight:600; } .stamp span { color:var(--muted); font-size:.92rem; }
+  .entry { padding:28px 0; border-top:1px solid var(--line); }
+  .stamp { display:flex; flex-direction:column; margin-bottom:10px; line-height:1.35; } .stamp b { font-weight:600; } .stamp span { color:var(--muted); font-size:.92rem; }
   .entry p { margin:0 0 10px; font:400 1.45rem/1.6 var(--serif); max-width:60ch; white-space:pre-wrap; }
   .facts { color:var(--muted); font-size:.9rem; margin-bottom:8px; }
   .acts { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
-  .link { font:600 .92rem var(--ui); background:none; border:0; padding:6px 0; min-height:36px; color:var(--ink); text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
-  .link:hover { color:var(--hi); } .link.danger { color:var(--danger); }
-  .btn { font:600 .92rem var(--ui); min-height:40px; padding:0 20px; border:2px solid var(--ink); background:var(--ink); color:var(--bg); border-radius:2px; cursor:pointer; }
   textarea { width:100%; font:400 1.3rem/1.6 var(--serif); color:var(--ink); background:transparent; border:2px solid var(--ink); border-radius:0; padding:10px 12px; margin-bottom:10px; min-height:6rem; resize:vertical; }
   .empty { color:var(--muted); padding:28px 0; border-top:1px solid var(--line); margin:0; }
+
+  /* languages */
+  .langs { display:flex; flex-wrap:wrap; gap:12px 36px; }
+  .lb { background:none; border:0; padding:6px 0; cursor:pointer; text-align:left; color:var(--ink); }
+  .lb .n { display:block; font:400 1.8rem/1.25 var(--serif); } .lb .e { font-size:.85rem; color:var(--muted); }
+  .lb:hover .n { color:var(--deva); } .lb.sel .n { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:6px; text-decoration-color:var(--latn); }
+
+  footer { margin-top:clamp(64px,10vw,120px); border-top:1px solid var(--line); padding:28px 0 48px; color:var(--muted); font-size:.92rem; }
+  footer .wrap { display:flex; justify-content:space-between; gap:12px 32px; flex-wrap:wrap; } footer a { color:var(--ink); }
   #toast { position:fixed; left:clamp(16px,4vw,40px); bottom:24px; background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:2px; font-weight:600; opacity:0; transform:translateY(12px); pointer-events:none; transition:opacity .2s, transform .2s; }
   #toast.show { opacity:1; transform:none; }
 
   @media (max-width:760px) {
+    .nav a.l { display:none; }
     .sheet, .entry, .savedhead { grid-template-columns:1fr; row-gap:16px; }
-    .side { flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px 24px; } label.field { width:auto; min-width:10rem; }
-    #mixwrap { width:100%; } .savedhead h2 { margin-bottom:0; }
+    .side { flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px 24px; } label.field { width:auto; min-width:11rem; } #legend, .mixwrap { width:100%; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1 lang="hi">वाणी</h1>
-    <p class="tag"><b>Vaani</b> writes down what you say as you say it. Hindi, English, or both in one sentence.</p>
-  </header>
-  <canvas id="trace" aria-hidden="true"></canvas>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="#top"><span class="kn">ವಾಣಿ</span><b>Vaani</b></a>
+  <a class="l" href="#transcribe">Transcribe</a><a class="l" href="#history">Saved</a><a class="l" href="#languages">Languages</a>
+  <a class="btn" href="#transcribe">Start recording</a>
+</div></nav>
 
-  <section class="sheet" aria-label="Recorder">
-    <div class="side">
-      <div class="rec">
-        <button id="toggle" aria-label="Record"></button>
-        <div><span id="toggleLabel">Record</span><span id="clock"></span></div>
-      </div>
-      <p id="status" role="status">Ready</p>
-      <label class="field">Spoken language
-        <select id="lang">
-          <option value="">Auto-detect</option>
-          <option value="hi">Hindi</option><option value="en">English</option>
-          <option value="bn">Bengali</option><option value="ta">Tamil</option><option value="te">Telugu</option>
-          <option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="mr">Marathi</option>
-          <option value="gu">Gujarati</option><option value="pa">Punjabi</option><option value="ur">Urdu</option>
-          <option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option>
-          <option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option>
-        </select>
-      </label>
-      <div id="mixwrap" style="width:12rem;max-width:100%">
-        <div id="mixhost"></div>
-        <div class="mixkey" title="Counted by script"><span class="hi">Hindi <b id="pHi">0%</b></span><span class="en">English <b id="pEn">0%</b></span></div>
-      </div>
-    </div>
-    <div id="transcript" aria-live="polite"></div>
+<div class="wrap">
+  <section class="hero" id="top">
+    <h1>Speak in any language. Read it as you talk.</h1>
+    <p class="lede">ವಾಣಿ (Vaani) means voice. It writes down what you say live, and keeps up when you switch between Kannada, Hindi, English and many more in the middle of a sentence.</p>
+    <p class="demo" id="demo"></p>
+    <p class="cap">One sentence, three scripts. Every word is colored by the script it is written in.</p>
+    <div class="heroact"><a class="btn big" href="#transcribe">Start transcribing</a><a class="link" href="#history">See saved transcripts</a></div>
   </section>
 
-  <div class="savedhead">
-    <h2>Saved <small id="count"></small></h2>
-    <input type="search" id="q" placeholder="Search saved transcripts" aria-label="Search saved transcripts">
-  </div>
-  <ul id="history"></ul>
-</main>
+  <section id="transcribe">
+    <h2>Live transcription</h2>
+    <p class="sub">Allow the microphone, press record, and talk. Faded words are still being worked out and settle as you pause.</p>
+    <canvas id="trace" aria-hidden="true"></canvas>
+    <div class="sheet" id="sheet">
+      <div class="side">
+        <div class="rec"><button id="toggle" aria-label="Record"></button><div><span id="toggleLabel">Record</span><span id="clock"></span></div></div>
+        <div class="live-dot">Live</div>
+        <p id="status" role="status">Ready</p>
+        <label class="field">Spoken language
+          <select id="lang"></select>
+        </label>
+        <div class="mixwrap" style="width:100%"><div id="mixhost"></div><div id="legend" title="Counted by script"></div></div>
+      </div>
+      <div id="transcript" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="history">
+    <h2>Saved transcripts</h2>
+    <p class="sub">Every recording is stored in the database. Edit a mistake, copy the text, or delete what you don’t need.</p>
+    <div class="savedhead"><h3>All transcripts <small id="count"></small></h3><input type="search" id="q" placeholder="Search saved transcripts" aria-label="Search saved transcripts"></div>
+    <ul id="history-list"></ul>
+  </section>
+
+  <section id="languages">
+    <h2>Languages</h2>
+    <p class="sub">Auto-detect is on by default and follows you between languages. Choose one below if you want to point Vaani at a single language.</p>
+    <div class="langs" id="langs"></div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <span>ವಾಣಿ Vaani. Live speech to text.</span>
+  <span>Built with FastAPI, PostgreSQL and the Gemini Live API. <a href="https://github.com/Likithm369/vaani">Source on GitHub</a></span>
+</div></footer>
 <div id="toast" role="status"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const SLICE_MS = 4000;
-const LANGS = Object.fromEntries([...$("lang").options].filter(o => o.value).map(o => [o.value, o.textContent]));
-let ws, stream, recording = false, fullText = "", lang = null, pending = 0, rows = [], timer, t0;
-let audioCtx, analyser, levels = [], raf, frame = 0;
+const LANGS = [["kn-IN","ಕನ್ನಡ","Kannada"],["hi-IN","हिन्दी","Hindi"],["en-IN","English","English (India)"],["te-IN","తెలుగు","Telugu"],["ml-IN","മലയാളം","Malayalam"],["mr-IN","मराठी","Marathi"],["bn-IN","বাংলা","Bengali"],["gu-IN","ગુજરાતી","Gujarati"],["pa-IN","ਪੰਜਾਬੀ","Punjabi"],["or-IN","ଓଡ଼ିଆ","Odia"],["es-419","Español","Spanish"],["fr-FR","Français","French"],["de-DE","Deutsch","German"],["pt-BR","Português","Portuguese"],["ru-RU","Русский","Russian"],["tr-TR","Türkçe","Turkish"],["ar-EG","العربية","Arabic"],["ja-JP","日本語","Japanese"],["ko-KR","한국어","Korean"],["cmn-Hans-CN","中文","Mandarin"]];
+const LNAME = Object.fromEntries(LANGS.map(l => [l[0], l[2]])); LNAME.auto = "Auto-detected";
 
-/* ---------- script-aware text: Devanagari words vs Latin words ---------- */
-const kind = w => /[\u0900-\u097F]/.test(w) ? "hi" : /[A-Za-z]/.test(w) ? "en" : "";
+/* ---------- scripts: every word is coloured by the script it is written in ---------- */
+const SCR = [["deva",/[\u0900-\u097F]/],["knda",/[\u0C80-\u0CFF]/],["telu",/[\u0C00-\u0C7F]/],["mlym",/[\u0D00-\u0D7F]/],["beng",/[\u0980-\u09FF]/],["gujr",/[\u0A80-\u0AFF]/],["guru",/[\u0A00-\u0A7F]/],["orya",/[\u0B00-\u0B7F]/],["arab",/[\u0600-\u06FF]/],["cyrl",/[\u0400-\u04FF]/],["cjk",/[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/],["latn",/[A-Za-z\u00C0-\u024F]/]];
+const CORE = { latn:"Latin", deva:"Devanagari", knda:"Kannada" };
+const kind = w => { for (const [k, re] of SCR) if (re.test(w)) return k in CORE ? k : "oth"; return ""; };
 function paint(text, parent) {
-  for (const tok of text.split(/(\s+)/)) {
-    if (!tok) continue;
-    const k = /^\s+$/.test(tok) ? "" : kind(tok);
-    k ? parent.append(el("span", k, tok)) : parent.append(tok);
-  }
+  for (const tok of text.split(/(\s+)/)) { if (!tok) continue; const k = /^\s+$/.test(tok) ? "" : kind(tok); k ? parent.append(el("span", "s-" + k, tok)) : parent.append(tok); }
 }
 function mix(text) {
-  let hi = 0, en = 0;
-  for (const w of text.split(/\s+/)) { const k = kind(w); if (k === "hi") hi++; else if (k === "en") en++; }
-  const t = hi + en, p = t ? Math.round(hi * 100 / t) : 0;
-  return { hi, en, t, p, q: t ? 100 - p : 0 };
+  const c = {}; let t = 0;
+  for (const w of text.split(/\s+/)) { const k = kind(w); if (k) { c[k] = (c[k] || 0) + 1; t++; } }
+  return { c, t };
 }
 function mixBar(m) {
   const b = el("div", "mixbar"); b.title = "Counted by script";
-  if (m.t) { const a = el("i", "hi"), c = el("i", "en"); a.style.flexGrow = m.hi; c.style.flexGrow = m.en; b.append(a, c); }
+  for (const [k, n] of Object.entries(m.c)) { const i = el("i", "s-" + k); i.style.flexGrow = n; b.append(i); }
   return b;
 }
-function updateMix() { const m = mix(fullText); $("mixhost").replaceChildren(mixBar(m)); $("pHi").textContent = m.p + "%"; $("pEn").textContent = m.q + "%"; }
+function updateMix(text) {
+  const m = mix(text), host = $("legend");
+  $("mixhost").replaceChildren(mixBar(m)); host.replaceChildren();
+  Object.entries(m.c).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => { const s = el("span", "s-" + k, (CORE[k] || "Other") + " "); s.append(el("b", "", Math.round(n * 100 / m.t) + "%")); host.append(s); });
+}
 
-/* ---------- toast + status ---------- */
+/* ---------- small helpers ---------- */
 let toastT;
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); }
 const setStatus = s => $("status").textContent = s;
+paint("ನಮಸ್ಕಾರ, आज का meeting five बजे है, ಧನ್ಯವಾದ.", $("demo"));
 
-/* ---------- waveform trace (signed, like an audio editor) ---------- */
+/* language picker + language wall */
+const sel = $("lang"); sel.append(new Option("Auto-detect (recommended)", ""));
+LANGS.forEach(([c, , n]) => sel.append(new Option(n, c)));
+function renderLangs() {
+  const box = $("langs"); box.replaceChildren();
+  const add = (code, native, name) => { const b = el("button", "lb" + (sel.value === code ? " sel" : "")); b.append(el("span", "n", native), el("span", "e", name));
+    b.onclick = () => { if (recording) return toast("Stop recording first"); sel.value = code; renderLangs(); toast("Language set to " + name); location.hash = "#transcribe"; }; box.append(b); };
+  add("", "Auto", "Detect any language"); LANGS.forEach(l => add(...l));
+}
+sel.onchange = renderLangs; renderLangs();
+
+/* ---------- waveform trace ---------- */
 const cv = $("trace"), cx = cv.getContext("2d");
+let levels = [], raf, frame = 0, analyser;
 function sizeCanvas() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); drawTrace(); }
 function drawTrace() {
-  const w = cv.clientWidth, h = cv.clientHeight, mid = h / 2, col = 3, n = Math.floor(w / col), cs = getComputedStyle(document.documentElement);
-  cx.clearRect(0, 0, w, h);
-  cx.fillStyle = cs.getPropertyValue("--muted"); cx.fillRect(0, mid - .5, w, 1);
+  const w = cv.clientWidth, h = cv.clientHeight, mid = h / 2, n = Math.floor(w / 3), cs = getComputedStyle(document.documentElement);
+  cx.clearRect(0, 0, w, h); cx.fillStyle = cs.getPropertyValue("--muted"); cx.fillRect(0, mid - .5, w, 1);
   cx.fillStyle = recording ? cs.getPropertyValue("--ink") : cs.getPropertyValue("--muted");
-  for (let i = 0; i < n; i++) {
-    const v = levels[levels.length - n + i]; if (!v) continue;
-    const top = mid + v[0] * mid, bot = mid + v[1] * mid;
-    cx.fillRect(i * col, top, 2, Math.max(1.5, bot - top));
-  }
+  for (let i = 0; i < n; i++) { const v = levels[levels.length - n + i]; if (!v) continue; const top = mid + v[0] * mid, bot = mid + v[1] * mid; cx.fillRect(i * 3, top, 2, Math.max(1.5, bot - top)); }
 }
 function tick() {
   if (!recording) return;
   if (++frame % 2 === 0) {
     const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
     let mn = 255, mx = 0; for (const b of buf) { if (b < mn) mn = b; if (b > mx) mx = b; }
-    const g = 2.2, f = x => Math.max(-1, Math.min(1, (x - 128) / 128 * g));
-    levels.push([f(mn), f(mx)]); if (levels.length > 1500) levels = levels.slice(-800);
-    drawTrace();
+    const f = x => Math.max(-1, Math.min(1, (x - 128) / 128 * 2.2));
+    levels.push([f(mn), f(mx)]); if (levels.length > 1500) levels = levels.slice(-800); drawTrace();
   }
   raf = requestAnimationFrame(tick);
 }
 addEventListener("resize", sizeCanvas);
 
-/* ---------- live transcript ---------- */
-function addText(t) {
-  const box = $("transcript"), c = el("span", "chunk fresh");
-  if (fullText) c.append(" ");
-  paint(t, c); box.append(c); box.scrollTop = box.scrollHeight;
-  fullText += (fullText ? " " : "") + t; updateMix();
+/* ---------- live transcription ---------- */
+let ws, stream, audioCtx, node, recording = false, committed = "", interimEl = null, interim = "", lastError = "", timer, t0, doneResolve;
+const box = $("transcript");
+const PCM = "class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.a=0;this.n=0;this.p=0;this.r=sampleRate/16000}process(i){const c=i[0][0];if(!c)return true;for(let k=0;k<c.length;k++){this.a+=c[k];this.n++;this.p++;if(this.p>=this.r){this.b.push(this.a/this.n);this.a=0;this.n=0;this.p-=this.r}}if(this.b.length>=1600){const o=new Int16Array(this.b.length);for(let k=0;k<o.length;k++){const s=Math.max(-1,Math.min(1,this.b[k]));o[k]=s<0?s*32768:s*32767}this.port.postMessage(o.buffer,[o.buffer]);this.b=[]}return true}}registerProcessor('pcm',P)";
+
+function setInterim(t) {
+  if (interimEl) interimEl.remove(); interimEl = null; interim = t || "";
+  if (interim) { interimEl = el("span", "interim"); if (committed) interimEl.append(" "); paint(interim, interimEl); box.append(interimEl); }
+  box.scrollTop = box.scrollHeight; updateMix(committed + " " + interim);
+}
+function addFinal(t) {
+  setInterim("");
+  const c = el("span", "chunk fresh"); if (committed) c.append(" "); paint(t, c); box.append(c);
+  committed += (committed ? " " : "") + t; box.scrollTop = box.scrollHeight; updateMix(committed);
   setTimeout(() => c.classList.remove("fresh"), 1800);
 }
-
 function connect() {
   return new Promise((res, rej) => {
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    ws = new WebSocket(`${proto}://${location.host}/ws/transcribe?lang=${$("lang").value}`);
+    ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/transcribe?lang=${encodeURIComponent(sel.value)}`);
     ws.onopen = res; ws.onerror = () => rej();
     ws.onmessage = e => {
-      const m = JSON.parse(e.data); pending = Math.max(0, pending - 1);
-      if (m.error) { setStatus("Error: " + m.error); return; }
-      if (m.text) addText(m.text);
-      if (m.language) lang = m.language;
-      if (recording) setStatus("Listening");
+      const m = JSON.parse(e.data);
+      if (m.type === "ready") setStatus("Listening");
+      else if (m.type === "interim") setInterim(m.text);
+      else if (m.type === "final") addFinal(m.text);
+      else if (m.type === "error") { lastError = m.text; if (recording) stop(); }
+      else if (m.type === "done") doneResolve && doneResolve();
     };
+    ws.onclose = () => { if (recording) { lastError = lastError || "The connection was lost."; stop(); } doneResolve && doneResolve(); };
   });
 }
-
-/* Each 4-second clip is a complete audio file the server can decode on its own. */
-function recordSlice() {
-  if (!recording) return;
-  const rec = new MediaRecorder(stream), parts = [];
-  rec.ondataavailable = e => parts.push(e.data);
-  rec.onstop = () => {
-    const blob = new Blob(parts, { type: rec.mimeType });
-    if (blob.size > 1000 && ws.readyState === 1) { pending++; ws.send(blob); setStatus("Transcribing"); }
-    recording ? recordSlice() : finish();
-  };
-  rec.start();
-  setTimeout(() => rec.state === "recording" && rec.stop(), SLICE_MS);
-}
+function stopAudio() { try { node && node.disconnect(); } catch {} stream && stream.getTracks().forEach(t => t.stop()); audioCtx && audioCtx.close().catch(() => {}); }
 
 async function start() {
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch { setStatus("Microphone blocked. Allow access and try again."); return; }
-  try { await connect(); } catch { setStatus("Can't reach the server."); stream.getTracks().forEach(t => t.stop()); return; }
-  fullText = ""; lang = null; pending = 0; levels = []; $("transcript").textContent = ""; updateMix();
-  audioCtx = new AudioContext(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024;
-  audioCtx.createMediaStreamSource(stream).connect(analyser);
-  recording = true; $("lang").disabled = true;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+  catch { setStatus("Microphone blocked. Allow access in your browser and try again."); return; }
+  committed = ""; lastError = ""; levels = []; box.textContent = ""; interimEl = null; updateMix("");
+  try { await connect(); } catch { setStatus("Can't reach the server."); stopAudio(); return; }
+  try {
+    audioCtx = new AudioContext(); await audioCtx.resume();
+    await audioCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([PCM], { type: "text/javascript" })));
+    const src = audioCtx.createMediaStreamSource(stream); analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
+    node = new AudioWorkletNode(audioCtx, "pcm"); const mute = audioCtx.createGain(); mute.gain.value = 0;
+    node.port.onmessage = e => ws.readyState === 1 && ws.send(e.data);
+    src.connect(node); node.connect(mute); mute.connect(audioCtx.destination);
+  } catch (e) { lastError = "Audio setup failed: " + e.message; recording = true; return stop(); }
+  if (lastError || ws.readyState !== 1) { recording = true; lastError = lastError || "The connection closed."; return stop(); }
+  recording = true; sel.disabled = true; $("sheet").classList.add("on-air"); document.body.classList.add("on-air");
   $("toggle").classList.add("on"); $("toggle").setAttribute("aria-label", "Stop and save"); $("toggleLabel").textContent = "Stop and save";
   t0 = Date.now(); timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
-  setStatus("Listening"); tick(); recordSlice();
+  setStatus("Connecting"); tick();
 }
 
-function stop() { recording = false; $("toggle").disabled = true; setStatus("Finishing the last words"); }
-
+async function stop() {
+  if (!recording) return; recording = false; $("toggle").disabled = true; stopAudio();
+  if (ws.readyState === 1 && !lastError) { setStatus("Finishing the last words"); ws.send("end"); await new Promise(r => { doneResolve = r; setTimeout(r, 9000); }); }
+  finish();
+}
 async function finish() {
-  cancelAnimationFrame(raf); clearInterval(timer);
-  stream.getTracks().forEach(t => t.stop()); audioCtx.close();
-  const t = Date.now(); while (pending > 0 && Date.now() - t < 20000) await sleep(200);
-  ws.close(); levels = []; drawTrace();
-  $("lang").disabled = false; $("toggle").classList.remove("on"); $("toggle").disabled = false;
+  cancelAnimationFrame(raf); clearInterval(timer); try { ws.close(); } catch {} setInterim(""); levels = []; drawTrace();
+  sel.disabled = false; document.body.classList.remove("on-air"); $("toggle").classList.remove("on"); $("toggle").disabled = false;
   $("toggle").setAttribute("aria-label", "Record"); $("toggleLabel").textContent = "Record"; $("clock").textContent = "";
-  if (!fullText.trim()) { setStatus("No speech heard. Try again closer to the microphone."); return; }
+  if (!committed.trim()) { setStatus(lastError ? "Error: " + lastError : "No speech heard. Try again closer to the microphone."); return; }
   try {
-    const r = await fetch("/api/transcriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: fullText, language: lang }) });
+    const r = await fetch("/api/transcriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: committed, language: sel.value || "auto" }) });
     if (!r.ok) throw 0;
-    setStatus("Saved"); toast("Transcript saved"); loadHistory();
+    setStatus(lastError ? "Saved what was heard. Error: " + lastError : "Saved"); toast("Transcript saved"); loadHistory();
   } catch { setStatus("Couldn't save. Your text is still on screen."); toast("Save failed"); }
 }
 $("toggle").onclick = () => recording ? stop() : start();
 
 /* ---------- saved transcripts: read, update, delete ---------- */
+let rows = [];
 async function loadHistory() {
   try { rows = await (await fetch("/api/transcriptions")).json(); }
-  catch { $("history").replaceChildren(el("li", "empty", "Couldn't load saved transcripts. Check that the server is running.")); return; }
+  catch { $("history-list").replaceChildren(el("li", "empty", "Couldn't load saved transcripts. Check that the server is running.")); return; }
   renderHistory();
 }
 function when(iso) {
   const d = new Date(iso), now = new Date(), same = (a, b) => a.toDateString() === b.toDateString();
   const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  if (same(d, now)) return ["Today", time];
-  if (same(d, new Date(now - 864e5))) return ["Yesterday", time];
+  if (same(d, now)) return ["Today", time]; if (same(d, new Date(now - 864e5))) return ["Yesterday", time];
   return [d.toLocaleDateString([], { day: "numeric", month: "short" }), time];
 }
 function renderHistory() {
-  const q = $("q").value.trim().toLowerCase(), list = $("history");
-  const shown = rows.filter(r => r.text.toLowerCase().includes(q));
-  $("count").textContent = rows.length || "";
-  list.replaceChildren();
-  if (!shown.length) { list.append(el("li", "empty", rows.length ? "No transcripts match your search." : "Nothing saved yet. Your recordings will show up here.")); return; }
+  const q = $("q").value.trim().toLowerCase(), list = $("history-list"), shown = rows.filter(r => r.text.toLowerCase().includes(q));
+  $("count").textContent = rows.length || ""; list.replaceChildren();
+  if (!shown.length) { list.append(el("li", "empty", rows.length ? "No transcripts match your search." : "Nothing saved yet. Record something above and it will show up here.")); return; }
   shown.forEach(r => list.append(entry(r)));
 }
 function entry(r) {
   const li = el("li", "entry"), [day, time] = when(r.created_at), m = mix(r.text);
-  const side = el("div"), stamp = el("div", "stamp"); stamp.append(el("b", "", day), el("span", "", time));
-  side.append(stamp, mixBar(m));
+  const side = el("div"), stamp = el("div", "stamp"); stamp.append(el("b", "", day), el("span", "", time)); side.append(stamp, mixBar(m));
   const body = el("div");
   const view = () => {
     const p = el("p"); paint(r.text, p);
-    const words = r.text.trim().split(/\s+/).length;
-    const facts = el("div", "facts", `${words} words. ${m.t ? `${m.p}% Hindi, ${m.q}% English. ` : ""}${LANGS[r.language] ? "Detected: " + LANGS[r.language] + "." : ""}`);
-    const acts = el("div", "acts");
-    const copy = el("button", "link", "Copy"); copy.onclick = () => navigator.clipboard.writeText(r.text).then(() => toast("Copied"));
-    const edit = el("button", "link", "Edit"); edit.onclick = editMode;
-    const del = el("button", "link danger", "Delete"); del.onclick = confirmMode;
+    const facts = el("div", "facts", `${r.text.trim().split(/\s+/).length} words. ${LNAME[r.language] ? "Language: " + LNAME[r.language] + "." : ""}`);
+    const acts = el("div", "acts"), copy = el("button", "link", "Copy"), edit = el("button", "link", "Edit"), del = el("button", "link danger", "Delete");
+    copy.onclick = () => navigator.clipboard.writeText(r.text).then(() => toast("Copied")); edit.onclick = editMode; del.onclick = confirmMode;
     acts.append(copy, edit, del); body.replaceChildren(p, facts, acts);
   };
   const editMode = () => {
     const ta = el("textarea"); ta.value = r.text; ta.setAttribute("aria-label", "Edit transcript");
     const acts = el("div", "acts"), save = el("button", "btn", "Save changes"), cancel = el("button", "link", "Cancel");
-    save.onclick = async () => {
-      if (!ta.value.trim()) return;
+    save.onclick = async () => { if (!ta.value.trim()) return;
       const res = await fetch(`/api/transcriptions/${r.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ta.value, language: r.language }) });
-      if (!res.ok) return toast("Couldn't save changes");
-      toast("Changes saved"); loadHistory();
-    };
+      if (!res.ok) return toast("Couldn't save changes"); toast("Changes saved"); loadHistory(); };
     cancel.onclick = view; acts.append(save, cancel); body.replaceChildren(ta, acts); ta.focus();
   };
   const confirmMode = () => {
     const p = el("p"); paint(r.text, p);
-    const acts = el("div", "acts"), ask = el("span", "facts", "Delete this transcript for good?");
-    const yes = el("button", "link danger", "Delete"), no = el("button", "link", "Keep it");
-    yes.onclick = async () => {
-      const res = await fetch(`/api/transcriptions/${r.id}`, { method: "DELETE" });
-      if (!res.ok) return toast("Couldn't delete");
-      toast("Transcript deleted"); loadHistory();
-    };
+    const acts = el("div", "acts"), ask = el("span", "facts", "Delete this transcript for good?"), yes = el("button", "link danger", "Delete"), no = el("button", "link", "Keep it");
+    yes.onclick = async () => { const res = await fetch(`/api/transcriptions/${r.id}`, { method: "DELETE" }); if (!res.ok) return toast("Couldn't delete"); toast("Transcript deleted"); loadHistory(); };
     no.onclick = view; acts.append(ask, yes, no); body.replaceChildren(p, acts);
   };
   view(); li.append(side, body); return li;
 }
 $("q").oninput = renderHistory;
-
-updateMix(); sizeCanvas(); loadHistory();
+sizeCanvas(); loadHistory();
 </script>
 </body>
 </html>
