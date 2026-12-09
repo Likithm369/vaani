@@ -4,85 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Vaani · Speech to text</title>
+<title>वाणी · Vaani</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper:#eef0f8; --ink:#1b1e3f; --muted:#5f6384; --line:#d5d9ec; --accent:#3a3fd8;
-    --stage:#3a3fd8; --fresh:#ffc94a; --rec:#d62839; --danger:#b3202f;
-    --display:"Bricolage Grotesque","Mukta",system-ui,sans-serif;
-    --text:"Mukta","Noto Sans Devanagari",system-ui,sans-serif;
+    --bg:#f3f5f6; --ink:#111b21; --muted:#59666f; --line:#ccd4d9; --hi:#c4207a; --en:#0a6e78;
+    --mark:rgba(255,214,0,.5); --danger:#c62828;
+    --serif:"Tiro Devanagari Hindi","Noto Serif Devanagari",Georgia,serif;
+    --ui:"Instrument Sans",system-ui,sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --paper:#12142b; --ink:#e9eaf8; --muted:#a0a4cc; --line:#2a2e57; --accent:#9a9eff; --stage:#2b30b8; --danger:#ff7b86; }
+    :root { --bg:#0e1316; --ink:#eaf0f2; --muted:#93a1aa; --line:#26323a; --hi:#ff7ab8; --en:#52d0db; --mark:rgba(255,214,0,.3); --danger:#ff8a80; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:400 1.05rem/1.6 var(--text); }
-  main { max-width:1040px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(16px,4vw,32px) 96px; }
-  h1 { font:800 clamp(3rem,9vw,5.5rem)/0.95 var(--display); letter-spacing:-0.04em; margin:0; }
-  .intro { max-width:52ch; margin:12px 0 0; color:var(--muted); font-size:1.1rem; }
-  :focus-visible { outline:3px solid var(--fresh); outline-offset:3px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:400 1rem/1.55 var(--ui); }
+  main { max-width:1120px; margin:0 auto; padding:clamp(20px,4vw,48px) clamp(16px,4vw,40px) 96px; }
+  :focus-visible { outline:3px solid var(--en); outline-offset:3px; }
+  .hi { color:var(--hi); } .en { color:var(--en); }
 
-  /* ---- Stage: the one loud thing ---- */
-  .stage { background:var(--stage); color:#fff; border-radius:28px; padding:clamp(18px,4vw,36px); margin-top:32px; display:grid; gap:20px; }
-  .stage-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
-  #status { display:flex; align-items:center; gap:10px; font-weight:600; }
-  #status::before { content:""; width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.5); }
-  .stage.live #status::before { background:var(--fresh); }
-  .lang { display:flex; align-items:center; gap:8px; font-size:.95rem; }
-  select { font:inherit; color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.4); border-radius:10px; padding:8px 12px; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 40px; flex-wrap:wrap; }
+  h1 { font:400 clamp(5rem,17vw,11rem)/1.15 var(--serif); margin:0; letter-spacing:-0.02em; }
+  .tag { max-width:30ch; margin:0 0 clamp(12px,3vw,28px); color:var(--muted); }
+  .tag b { color:var(--ink); font-weight:600; }
+  #trace { display:block; width:100%; height:72px; margin:4px 0 36px; }
+
+  /* one grid for everything: a narrow margin and a wide text column */
+  .sheet, .entry, .savedhead { display:grid; grid-template-columns:12rem minmax(0,1fr); column-gap:clamp(24px,4vw,56px); }
+  .side { display:flex; flex-direction:column; gap:18px; align-items:flex-start; }
+
+  #toggle { width:76px; height:76px; border-radius:50%; border:2px solid var(--ink); background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; }
+  #toggle::after { content:""; width:30px; height:30px; border-radius:50%; background:var(--hi); transition:border-radius .15s, background .15s; }
+  #toggle.on::after { border-radius:5px; background:var(--ink); }
+  #toggle:disabled { opacity:.5; cursor:wait; }
+  .rec { display:flex; align-items:center; gap:14px; }
+  #toggleLabel { font-weight:600; }
+  #clock { font-variant-numeric:tabular-nums; color:var(--muted); display:block; }
+  #status { color:var(--muted); min-height:1.55em; margin:0; }
+  label.field { display:flex; flex-direction:column; gap:4px; font-size:.9rem; color:var(--muted); width:100%; }
+  select, input[type=search] { font:inherit; color:var(--ink); background:transparent; border:0; border-bottom:2px solid var(--ink); border-radius:0; padding:6px 0; width:100%; }
   select option { color:#111; }
-  #voice { width:100%; height:88px; display:block; }
-  #transcript { font:400 clamp(1.5rem,3.4vw,2.35rem)/1.55 var(--text); min-height:9.5rem; max-height:46vh; overflow:auto; max-width:62ch; white-space:pre-wrap; }
-  #transcript:empty::before { content:"Press Record and start talking. Hindi, English, or both."; color:rgba(255,255,255,.62); }
-  #transcript span { transition:color 1.6s ease; }
-  #transcript .fresh { color:var(--fresh); }
-  .controls { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-  #toggle { font:600 1.1rem var(--display); min-height:52px; padding:0 28px; border-radius:999px; border:2px solid #fff; background:#fff; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:10px; }
-  #toggle::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--rec); }
-  #toggle.on { background:var(--rec); color:#fff; }
-  #toggle.on::before { border-radius:3px; background:#fff; }
-  #toggle:disabled { opacity:.6; cursor:wait; }
-  #clock { font:600 1.1rem var(--display); font-variant-numeric:tabular-nums; opacity:.9; }
+  .mixbar { display:flex; height:6px; background:var(--line); width:100%; }
+  .mixbar i { display:block; flex-basis:0; } .mixbar i.hi { background:var(--hi); } .mixbar i.en { background:var(--en); }
+  .mixkey { display:flex; justify-content:space-between; font-size:.85rem; margin-top:6px; width:100%; }
+  .mixkey b { font-weight:600; }
 
-  /* ---- Saved transcripts ---- */
-  .head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:56px 0 8px; }
-  h2 { font:800 1.7rem var(--display); letter-spacing:-0.02em; margin:0; }
-  h2 small { font:400 1rem var(--text); color:var(--muted); margin-left:8px; letter-spacing:0; }
-  input[type=search] { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:min(260px,100%); }
+  #transcript { font:400 clamp(1.7rem,4.2vw,3.1rem)/1.5 var(--serif); min-height:11rem; max-height:56vh; overflow:auto; overflow-wrap:anywhere; }
+  #transcript:empty::before { content:"Press Record and say something like “नमस्ते, let’s start the meeting.”"; color:var(--muted); }
+  .chunk { transition:box-shadow 1.6s ease; }
+  .chunk.fresh { box-shadow:inset 0 -.5em 0 var(--mark); }
+
+  .savedhead { margin-top:72px; align-items:end; padding-bottom:12px; }
+  h2 { font:600 1.1rem var(--ui); margin:0; } h2 small { font-weight:400; color:var(--muted); margin-left:6px; }
+  .entry { padding:28px 0; border-top:1px solid var(--line); }
   ul { list-style:none; margin:0; padding:0; }
-  .entry { display:grid; grid-template-columns:8rem 1fr; gap:6px 28px; padding:24px 0; border-top:1px solid var(--line); }
-  .stamp { display:flex; flex-direction:column; color:var(--muted); font-size:.95rem; line-height:1.4; }
-  .stamp strong { font:800 1.05rem var(--display); color:var(--ink); }
-  .entry p { margin:0 0 6px; font-size:1.2rem; line-height:1.65; max-width:68ch; white-space:pre-wrap; }
-  .facts { color:var(--muted); font-size:.9rem; margin-bottom:6px; }
-  .facts span + span { margin-left:14px; }
-  .acts { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
-  .link { font:600 .95rem var(--text); background:none; border:0; padding:6px 0; min-height:36px; color:var(--accent); cursor:pointer; }
-  .link:hover { text-decoration:underline; }
-  .link.danger { color:var(--danger); }
-  .btn { font:600 .95rem var(--text); border-radius:999px; padding:0 18px; min-height:40px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  @media (prefers-color-scheme: dark) { .btn { color:#12142b; } }
-  textarea { width:100%; font:400 1.15rem/1.6 var(--text); color:var(--ink); background:transparent; border:1px solid var(--accent); border-radius:10px; padding:10px 12px; margin-bottom:10px; resize:vertical; min-height:6rem; }
+  .stamp { display:flex; flex-direction:column; margin-bottom:10px; line-height:1.35; }
+  .stamp b { font-weight:600; } .stamp span { color:var(--muted); font-size:.92rem; }
+  .entry p { margin:0 0 10px; font:400 1.45rem/1.6 var(--serif); max-width:60ch; white-space:pre-wrap; }
+  .facts { color:var(--muted); font-size:.9rem; margin-bottom:8px; }
+  .acts { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+  .link { font:600 .92rem var(--ui); background:none; border:0; padding:6px 0; min-height:36px; color:var(--ink); text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+  .link:hover { color:var(--hi); } .link.danger { color:var(--danger); }
+  .btn { font:600 .92rem var(--ui); min-height:40px; padding:0 20px; border:2px solid var(--ink); background:var(--ink); color:var(--bg); border-radius:2px; cursor:pointer; }
+  textarea { width:100%; font:400 1.3rem/1.6 var(--serif); color:var(--ink); background:transparent; border:2px solid var(--ink); border-radius:0; padding:10px 12px; margin-bottom:10px; min-height:6rem; resize:vertical; }
   .empty { color:var(--muted); padding:28px 0; border-top:1px solid var(--line); margin:0; }
-  #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); background:var(--ink); color:var(--paper); padding:10px 20px; border-radius:999px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; }
-  #toast.show { opacity:1; transform:translate(-50%,0); }
+  #toast { position:fixed; left:clamp(16px,4vw,40px); bottom:24px; background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:2px; font-weight:600; opacity:0; transform:translateY(12px); pointer-events:none; transition:opacity .2s, transform .2s; }
+  #toast.show { opacity:1; transform:none; }
 
-  @media (max-width:640px) { .stage { border-radius:20px; } .entry { grid-template-columns:1fr; gap:4px; } .stamp { flex-direction:row; gap:8px; align-items:baseline; } }
+  @media (max-width:760px) {
+    .sheet, .entry, .savedhead { grid-template-columns:1fr; row-gap:16px; }
+    .side { flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px 24px; } label.field { width:auto; min-width:10rem; }
+    #mixwrap { width:100%; } .savedhead h2 { margin-bottom:0; }
+  }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Vaani</h1>
-  <p class="intro">वाणी means voice. Speak in Hindi, English, or a mix of both, and the words appear as you say them.</p>
+  <header>
+    <h1 lang="hi">वाणी</h1>
+    <p class="tag"><b>Vaani</b> writes down what you say as you say it. Hindi, English, or both in one sentence.</p>
+  </header>
+  <canvas id="trace" aria-hidden="true"></canvas>
 
-  <section class="stage" id="stage" aria-label="Recorder">
-    <div class="stage-top">
-      <div id="status" role="status">Ready</div>
-      <label class="lang">Language
+  <section class="sheet" aria-label="Recorder">
+    <div class="side">
+      <div class="rec">
+        <button id="toggle" aria-label="Record"></button>
+        <div><span id="toggleLabel">Record</span><span id="clock"></span></div>
+      </div>
+      <p id="status" role="status">Ready</p>
+      <label class="field">Spoken language
         <select id="lang">
           <option value="">Auto-detect</option>
           <option value="hi">Hindi</option><option value="en">English</option>
@@ -93,18 +106,17 @@
           <option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option>
         </select>
       </label>
+      <div id="mixwrap" style="width:12rem;max-width:100%">
+        <div id="mixhost"></div>
+        <div class="mixkey" title="Counted by script"><span class="hi">Hindi <b id="pHi">0%</b></span><span class="en">English <b id="pEn">0%</b></span></div>
+      </div>
     </div>
-    <canvas id="voice" aria-hidden="true"></canvas>
     <div id="transcript" aria-live="polite"></div>
-    <div class="controls">
-      <button id="toggle">Record</button>
-      <span id="clock" aria-hidden="true"></span>
-    </div>
   </section>
 
-  <div class="head">
-    <h2>Saved transcripts <small id="count"></small></h2>
-    <input type="search" id="q" placeholder="Search transcripts" aria-label="Search transcripts">
+  <div class="savedhead">
+    <h2>Saved <small id="count"></small></h2>
+    <input type="search" id="q" placeholder="Search saved transcripts" aria-label="Search saved transcripts">
   </div>
   <ul id="history"></ul>
 </main>
@@ -119,31 +131,55 @@ const LANGS = Object.fromEntries([...$("lang").options].filter(o => o.value).map
 let ws, stream, recording = false, fullText = "", lang = null, pending = 0, rows = [], timer, t0;
 let audioCtx, analyser, levels = [], raf, frame = 0;
 
+/* ---------- script-aware text: Devanagari words vs Latin words ---------- */
+const kind = w => /[\u0900-\u097F]/.test(w) ? "hi" : /[A-Za-z]/.test(w) ? "en" : "";
+function paint(text, parent) {
+  for (const tok of text.split(/(\s+)/)) {
+    if (!tok) continue;
+    const k = /^\s+$/.test(tok) ? "" : kind(tok);
+    k ? parent.append(el("span", k, tok)) : parent.append(tok);
+  }
+}
+function mix(text) {
+  let hi = 0, en = 0;
+  for (const w of text.split(/\s+/)) { const k = kind(w); if (k === "hi") hi++; else if (k === "en") en++; }
+  const t = hi + en, p = t ? Math.round(hi * 100 / t) : 0;
+  return { hi, en, t, p, q: t ? 100 - p : 0 };
+}
+function mixBar(m) {
+  const b = el("div", "mixbar"); b.title = "Counted by script";
+  if (m.t) { const a = el("i", "hi"), c = el("i", "en"); a.style.flexGrow = m.hi; c.style.flexGrow = m.en; b.append(a, c); }
+  return b;
+}
+function updateMix() { const m = mix(fullText); $("mixhost").replaceChildren(mixBar(m)); $("pHi").textContent = m.p + "%"; $("pEn").textContent = m.q + "%"; }
+
 /* ---------- toast + status ---------- */
 let toastT;
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); }
 const setStatus = s => $("status").textContent = s;
 
-/* ---------- voice line ---------- */
-const cv = $("voice"), cx = cv.getContext("2d");
-function sizeCanvas() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); drawLine(); }
-function drawLine() {
-  const w = cv.clientWidth, h = cv.clientHeight, step = 8, n = Math.floor(w / step);
+/* ---------- waveform trace (signed, like an audio editor) ---------- */
+const cv = $("trace"), cx = cv.getContext("2d");
+function sizeCanvas() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); drawTrace(); }
+function drawTrace() {
+  const w = cv.clientWidth, h = cv.clientHeight, mid = h / 2, col = 3, n = Math.floor(w / col), cs = getComputedStyle(document.documentElement);
   cx.clearRect(0, 0, w, h);
-  cx.fillStyle = recording ? "#ffc94a" : "rgba(255,255,255,.4)";
+  cx.fillStyle = cs.getPropertyValue("--muted"); cx.fillRect(0, mid - .5, w, 1);
+  cx.fillStyle = recording ? cs.getPropertyValue("--ink") : cs.getPropertyValue("--muted");
   for (let i = 0; i < n; i++) {
-    const v = levels[levels.length - n + i] || 0, bh = Math.max(4, v * h);
-    cx.fillRect(i * step, (h - bh) / 2, 4, bh);
+    const v = levels[levels.length - n + i]; if (!v) continue;
+    const top = mid + v[0] * mid, bot = mid + v[1] * mid;
+    cx.fillRect(i * col, top, 2, Math.max(1.5, bot - top));
   }
 }
 function tick() {
   if (!recording) return;
-  if (++frame % 3 === 0) {
+  if (++frame % 2 === 0) {
     const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
-    let sum = 0; for (const b of buf) sum += ((b - 128) / 128) ** 2;
-    levels.push(Math.min(1, Math.sqrt(sum / buf.length) * 5));
-    if (levels.length > 600) levels = levels.slice(-300);
-    drawLine();
+    let mn = 255, mx = 0; for (const b of buf) { if (b < mn) mn = b; if (b > mx) mx = b; }
+    const g = 2.2, f = x => Math.max(-1, Math.min(1, (x - 128) / 128 * g));
+    levels.push([f(mn), f(mx)]); if (levels.length > 1500) levels = levels.slice(-800);
+    drawTrace();
   }
   raf = requestAnimationFrame(tick);
 }
@@ -151,11 +187,11 @@ addEventListener("resize", sizeCanvas);
 
 /* ---------- live transcript ---------- */
 function addText(t) {
-  const box = $("transcript");
-  const s = el("span", "fresh", (fullText ? " " : "") + t);
-  box.append(s); box.scrollTop = box.scrollHeight;
-  fullText += (fullText ? " " : "") + t;
-  setTimeout(() => s.classList.remove("fresh"), 1800);
+  const box = $("transcript"), c = el("span", "chunk fresh");
+  if (fullText) c.append(" ");
+  paint(t, c); box.append(c); box.scrollTop = box.scrollHeight;
+  fullText += (fullText ? " " : "") + t; updateMix();
+  setTimeout(() => c.classList.remove("fresh"), 1800);
 }
 
 function connect() {
@@ -191,11 +227,11 @@ async function start() {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch { setStatus("Microphone blocked. Allow access and try again."); return; }
   try { await connect(); } catch { setStatus("Can't reach the server."); stream.getTracks().forEach(t => t.stop()); return; }
-  fullText = ""; lang = null; pending = 0; levels = []; $("transcript").textContent = "";
+  fullText = ""; lang = null; pending = 0; levels = []; $("transcript").textContent = ""; updateMix();
   audioCtx = new AudioContext(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024;
   audioCtx.createMediaStreamSource(stream).connect(analyser);
-  recording = true; $("stage").classList.add("live"); $("lang").disabled = true;
-  $("toggle").textContent = "Stop and save"; $("toggle").classList.add("on");
+  recording = true; $("lang").disabled = true;
+  $("toggle").classList.add("on"); $("toggle").setAttribute("aria-label", "Stop and save"); $("toggleLabel").textContent = "Stop and save";
   t0 = Date.now(); timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
   setStatus("Listening"); tick(); recordSlice();
 }
@@ -206,9 +242,9 @@ async function finish() {
   cancelAnimationFrame(raf); clearInterval(timer);
   stream.getTracks().forEach(t => t.stop()); audioCtx.close();
   const t = Date.now(); while (pending > 0 && Date.now() - t < 20000) await sleep(200);
-  ws.close(); levels = []; drawLine();
-  $("stage").classList.remove("live"); $("lang").disabled = false;
-  $("toggle").classList.remove("on"); $("toggle").textContent = "Record"; $("toggle").disabled = false; $("clock").textContent = "";
+  ws.close(); levels = []; drawTrace();
+  $("lang").disabled = false; $("toggle").classList.remove("on"); $("toggle").disabled = false;
+  $("toggle").setAttribute("aria-label", "Record"); $("toggleLabel").textContent = "Record"; $("clock").textContent = "";
   if (!fullText.trim()) { setStatus("No speech heard. Try again closer to the microphone."); return; }
   try {
     const r = await fetch("/api/transcriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: fullText, language: lang }) });
@@ -234,24 +270,25 @@ function when(iso) {
 function renderHistory() {
   const q = $("q").value.trim().toLowerCase(), list = $("history");
   const shown = rows.filter(r => r.text.toLowerCase().includes(q));
-  $("count").textContent = rows.length ? `${rows.length}` : "";
+  $("count").textContent = rows.length || "";
   list.replaceChildren();
   if (!shown.length) { list.append(el("li", "empty", rows.length ? "No transcripts match your search." : "Nothing saved yet. Your recordings will show up here.")); return; }
   shown.forEach(r => list.append(entry(r)));
 }
 function entry(r) {
-  const li = el("li", "entry"), [day, time] = when(r.created_at);
-  const stamp = el("div", "stamp"); stamp.append(el("strong", "", day), el("span", "", time));
+  const li = el("li", "entry"), [day, time] = when(r.created_at), m = mix(r.text);
+  const side = el("div"), stamp = el("div", "stamp"); stamp.append(el("b", "", day), el("span", "", time));
+  side.append(stamp, mixBar(m));
   const body = el("div");
   const view = () => {
+    const p = el("p"); paint(r.text, p);
     const words = r.text.trim().split(/\s+/).length;
-    const facts = el("div", "facts"); facts.append(el("span", "", `${words} words`), el("span", "", LANGS[r.language] || r.language || "Language unknown"));
+    const facts = el("div", "facts", `${words} words. ${m.t ? `${m.p}% Hindi, ${m.q}% English. ` : ""}${LANGS[r.language] ? "Detected: " + LANGS[r.language] + "." : ""}`);
     const acts = el("div", "acts");
     const copy = el("button", "link", "Copy"); copy.onclick = () => navigator.clipboard.writeText(r.text).then(() => toast("Copied"));
     const edit = el("button", "link", "Edit"); edit.onclick = editMode;
     const del = el("button", "link danger", "Delete"); del.onclick = confirmMode;
-    acts.append(copy, edit, del);
-    body.replaceChildren(el("p", "", r.text), facts, acts);
+    acts.append(copy, edit, del); body.replaceChildren(p, facts, acts);
   };
   const editMode = () => {
     const ta = el("textarea"); ta.value = r.text; ta.setAttribute("aria-label", "Edit transcript");
@@ -265,6 +302,7 @@ function entry(r) {
     cancel.onclick = view; acts.append(save, cancel); body.replaceChildren(ta, acts); ta.focus();
   };
   const confirmMode = () => {
+    const p = el("p"); paint(r.text, p);
     const acts = el("div", "acts"), ask = el("span", "facts", "Delete this transcript for good?");
     const yes = el("button", "link danger", "Delete"), no = el("button", "link", "Keep it");
     yes.onclick = async () => {
@@ -272,13 +310,13 @@ function entry(r) {
       if (!res.ok) return toast("Couldn't delete");
       toast("Transcript deleted"); loadHistory();
     };
-    no.onclick = view; acts.append(ask, yes, no); body.replaceChildren(el("p", "", r.text), acts);
+    no.onclick = view; acts.append(ask, yes, no); body.replaceChildren(p, acts);
   };
-  view(); li.append(stamp, body); return li;
+  view(); li.append(side, body); return li;
 }
 $("q").oninput = renderHistory;
 
-sizeCanvas(); loadHistory();
+updateMix(); sizeCanvas(); loadHistory();
 </script>
 </body>
 </html>
