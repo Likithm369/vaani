@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Vaani · Speech to text</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:#eef0f8; --ink:#1b1e3f; --muted:#5f6384; --line:#d5d9ec; --accent:#3a3fd8;
+    --stage:#3a3fd8; --fresh:#ffc94a; --rec:#d62839; --danger:#b3202f;
+    --display:"Bricolage Grotesque","Mukta",system-ui,sans-serif;
+    --text:"Mukta","Noto Sans Devanagari",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#12142b; --ink:#e9eaf8; --muted:#a0a4cc; --line:#2a2e57; --accent:#9a9eff; --stage:#2b30b8; --danger:#ff7b86; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:400 1.05rem/1.6 var(--text); }
+  main { max-width:1040px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(16px,4vw,32px) 96px; }
+  h1 { font:800 clamp(3rem,9vw,5.5rem)/0.95 var(--display); letter-spacing:-0.04em; margin:0; }
+  .intro { max-width:52ch; margin:12px 0 0; color:var(--muted); font-size:1.1rem; }
+  :focus-visible { outline:3px solid var(--fresh); outline-offset:3px; }
+
+  /* ---- Stage: the one loud thing ---- */
+  .stage { background:var(--stage); color:#fff; border-radius:28px; padding:clamp(18px,4vw,36px); margin-top:32px; display:grid; gap:20px; }
+  .stage-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  #status { display:flex; align-items:center; gap:10px; font-weight:600; }
+  #status::before { content:""; width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.5); }
+  .stage.live #status::before { background:var(--fresh); }
+  .lang { display:flex; align-items:center; gap:8px; font-size:.95rem; }
+  select { font:inherit; color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.4); border-radius:10px; padding:8px 12px; }
+  select option { color:#111; }
+  #voice { width:100%; height:88px; display:block; }
+  #transcript { font:400 clamp(1.5rem,3.4vw,2.35rem)/1.55 var(--text); min-height:9.5rem; max-height:46vh; overflow:auto; max-width:62ch; white-space:pre-wrap; }
+  #transcript:empty::before { content:"Press Record and start talking. Hindi, English, or both."; color:rgba(255,255,255,.62); }
+  #transcript span { transition:color 1.6s ease; }
+  #transcript .fresh { color:var(--fresh); }
+  .controls { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  #toggle { font:600 1.1rem var(--display); min-height:52px; padding:0 28px; border-radius:999px; border:2px solid #fff; background:#fff; color:var(--accent); cursor:pointer; display:inline-flex; align-items:center; gap:10px; }
+  #toggle::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--rec); }
+  #toggle.on { background:var(--rec); color:#fff; }
+  #toggle.on::before { border-radius:3px; background:#fff; }
+  #toggle:disabled { opacity:.6; cursor:wait; }
+  #clock { font:600 1.1rem var(--display); font-variant-numeric:tabular-nums; opacity:.9; }
+
+  /* ---- Saved transcripts ---- */
+  .head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:56px 0 8px; }
+  h2 { font:800 1.7rem var(--display); letter-spacing:-0.02em; margin:0; }
+  h2 small { font:400 1rem var(--text); color:var(--muted); margin-left:8px; letter-spacing:0; }
+  input[type=search] { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:min(260px,100%); }
+  ul { list-style:none; margin:0; padding:0; }
+  .entry { display:grid; grid-template-columns:8rem 1fr; gap:6px 28px; padding:24px 0; border-top:1px solid var(--line); }
+  .stamp { display:flex; flex-direction:column; color:var(--muted); font-size:.95rem; line-height:1.4; }
+  .stamp strong { font:800 1.05rem var(--display); color:var(--ink); }
+  .entry p { margin:0 0 6px; font-size:1.2rem; line-height:1.65; max-width:68ch; white-space:pre-wrap; }
+  .facts { color:var(--muted); font-size:.9rem; margin-bottom:6px; }
+  .facts span + span { margin-left:14px; }
+  .acts { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .link { font:600 .95rem var(--text); background:none; border:0; padding:6px 0; min-height:36px; color:var(--accent); cursor:pointer; }
+  .link:hover { text-decoration:underline; }
+  .link.danger { color:var(--danger); }
+  .btn { font:600 .95rem var(--text); border-radius:999px; padding:0 18px; min-height:40px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  @media (prefers-color-scheme: dark) { .btn { color:#12142b; } }
+  textarea { width:100%; font:400 1.15rem/1.6 var(--text); color:var(--ink); background:transparent; border:1px solid var(--accent); border-radius:10px; padding:10px 12px; margin-bottom:10px; resize:vertical; min-height:6rem; }
+  .empty { color:var(--muted); padding:28px 0; border-top:1px solid var(--line); margin:0; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); background:var(--ink); color:var(--paper); padding:10px 20px; border-radius:999px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:640px) { .stage { border-radius:20px; } .entry { grid-template-columns:1fr; gap:4px; } .stamp { flex-direction:row; gap:8px; align-items:baseline; } }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vaani</h1>
+  <p class="intro">वाणी means voice. Speak in Hindi, English, or a mix of both, and the words appear as you say them.</p>
+
+  <section class="stage" id="stage" aria-label="Recorder">
+    <div class="stage-top">
+      <div id="status" role="status">Ready</div>
+      <label class="lang">Language
+        <select id="lang">
+          <option value="">Auto-detect</option>
+          <option value="hi">Hindi</option><option value="en">English</option>
+          <option value="bn">Bengali</option><option value="ta">Tamil</option><option value="te">Telugu</option>
+          <option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="mr">Marathi</option>
+          <option value="gu">Gujarati</option><option value="pa">Punjabi</option><option value="ur">Urdu</option>
+          <option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option>
+          <option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option>
+        </select>
+      </label>
+    </div>
+    <canvas id="voice" aria-hidden="true"></canvas>
+    <div id="transcript" aria-live="polite"></div>
+    <div class="controls">
+      <button id="toggle">Record</button>
+      <span id="clock" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <div class="head">
+    <h2>Saved transcripts <small id="count"></small></h2>
+    <input type="search" id="q" placeholder="Search transcripts" aria-label="Search transcripts">
+  </div>
+  <ul id="history"></ul>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SLICE_MS = 4000;
+const LANGS = Object.fromEntries([...$("lang").options].filter(o => o.value).map(o => [o.value, o.textContent]));
+let ws, stream, recording = false, fullText = "", lang = null, pending = 0, rows = [], timer, t0;
+let audioCtx, analyser, levels = [], raf, frame = 0;
+
+/* ---------- toast + status ---------- */
+let toastT;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); }
+const setStatus = s => $("status").textContent = s;
+
+/* ---------- voice line ---------- */
+const cv = $("voice"), cx = cv.getContext("2d");
+function sizeCanvas() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); drawLine(); }
+function drawLine() {
+  const w = cv.clientWidth, h = cv.clientHeight, step = 8, n = Math.floor(w / step);
+  cx.clearRect(0, 0, w, h);
+  cx.fillStyle = recording ? "#ffc94a" : "rgba(255,255,255,.4)";
+  for (let i = 0; i < n; i++) {
+    const v = levels[levels.length - n + i] || 0, bh = Math.max(4, v * h);
+    cx.fillRect(i * step, (h - bh) / 2, 4, bh);
+  }
+}
+function tick() {
+  if (!recording) return;
+  if (++frame % 3 === 0) {
+    const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
+    let sum = 0; for (const b of buf) sum += ((b - 128) / 128) ** 2;
+    levels.push(Math.min(1, Math.sqrt(sum / buf.length) * 5));
+    if (levels.length > 600) levels = levels.slice(-300);
+    drawLine();
+  }
+  raf = requestAnimationFrame(tick);
+}
+addEventListener("resize", sizeCanvas);
+
+/* ---------- live transcript ---------- */
+function addText(t) {
+  const box = $("transcript");
+  const s = el("span", "fresh", (fullText ? " " : "") + t);
+  box.append(s); box.scrollTop = box.scrollHeight;
+  fullText += (fullText ? " " : "") + t;
+  setTimeout(() => s.classList.remove("fresh"), 1800);
+}
+
+function connect() {
+  return new Promise((res, rej) => {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}/ws/transcribe?lang=${$("lang").value}`);
+    ws.onopen = res; ws.onerror = () => rej();
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data); pending = Math.max(0, pending - 1);
+      if (m.error) { setStatus("Error: " + m.error); return; }
+      if (m.text) addText(m.text);
+      if (m.language) lang = m.language;
+      if (recording) setStatus("Listening");
+    };
+  });
+}
+
+/* Each 4-second clip is a complete audio file the server can decode on its own. */
+function recordSlice() {
+  if (!recording) return;
+  const rec = new MediaRecorder(stream), parts = [];
+  rec.ondataavailable = e => parts.push(e.data);
+  rec.onstop = () => {
+    const blob = new Blob(parts, { type: rec.mimeType });
+    if (blob.size > 1000 && ws.readyState === 1) { pending++; ws.send(blob); setStatus("Transcribing"); }
+    recording ? recordSlice() : finish();
+  };
+  rec.start();
+  setTimeout(() => rec.state === "recording" && rec.stop(), SLICE_MS);
+}
+
+async function start() {
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { setStatus("Microphone blocked. Allow access and try again."); return; }
+  try { await connect(); } catch { setStatus("Can't reach the server."); stream.getTracks().forEach(t => t.stop()); return; }
+  fullText = ""; lang = null; pending = 0; levels = []; $("transcript").textContent = "";
+  audioCtx = new AudioContext(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024;
+  audioCtx.createMediaStreamSource(stream).connect(analyser);
+  recording = true; $("stage").classList.add("live"); $("lang").disabled = true;
+  $("toggle").textContent = "Stop and save"; $("toggle").classList.add("on");
+  t0 = Date.now(); timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
+  setStatus("Listening"); tick(); recordSlice();
+}
+
+function stop() { recording = false; $("toggle").disabled = true; setStatus("Finishing the last words"); }
+
+async function finish() {
+  cancelAnimationFrame(raf); clearInterval(timer);
+  stream.getTracks().forEach(t => t.stop()); audioCtx.close();
+  const t = Date.now(); while (pending > 0 && Date.now() - t < 20000) await sleep(200);
+  ws.close(); levels = []; drawLine();
+  $("stage").classList.remove("live"); $("lang").disabled = false;
+  $("toggle").classList.remove("on"); $("toggle").textContent = "Record"; $("toggle").disabled = false; $("clock").textContent = "";
+  if (!fullText.trim()) { setStatus("No speech heard. Try again closer to the microphone."); return; }
+  try {
+    const r = await fetch("/api/transcriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: fullText, language: lang }) });
+    if (!r.ok) throw 0;
+    setStatus("Saved"); toast("Transcript saved"); loadHistory();
+  } catch { setStatus("Couldn't save. Your text is still on screen."); toast("Save failed"); }
+}
+$("toggle").onclick = () => recording ? stop() : start();
+
+/* ---------- saved transcripts: read, update, delete ---------- */
+async function loadHistory() {
+  try { rows = await (await fetch("/api/transcriptions")).json(); }
+  catch { $("history").replaceChildren(el("li", "empty", "Couldn't load saved transcripts. Check that the server is running.")); return; }
+  renderHistory();
+}
+function when(iso) {
+  const d = new Date(iso), now = new Date(), same = (a, b) => a.toDateString() === b.toDateString();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (same(d, now)) return ["Today", time];
+  if (same(d, new Date(now - 864e5))) return ["Yesterday", time];
+  return [d.toLocaleDateString([], { day: "numeric", month: "short" }), time];
+}
+function renderHistory() {
+  const q = $("q").value.trim().toLowerCase(), list = $("history");
+  const shown = rows.filter(r => r.text.toLowerCase().includes(q));
+  $("count").textContent = rows.length ? `${rows.length}` : "";
+  list.replaceChildren();
+  if (!shown.length) { list.append(el("li", "empty", rows.length ? "No transcripts match your search." : "Nothing saved yet. Your recordings will show up here.")); return; }
+  shown.forEach(r => list.append(entry(r)));
+}
+function entry(r) {
+  const li = el("li", "entry"), [day, time] = when(r.created_at);
+  const stamp = el("div", "stamp"); stamp.append(el("strong", "", day), el("span", "", time));
+  const body = el("div");
+  const view = () => {
+    const words = r.text.trim().split(/\s+/).length;
+    const facts = el("div", "facts"); facts.append(el("span", "", `${words} words`), el("span", "", LANGS[r.language] || r.language || "Language unknown"));
+    const acts = el("div", "acts");
+    const copy = el("button", "link", "Copy"); copy.onclick = () => navigator.clipboard.writeText(r.text).then(() => toast("Copied"));
+    const edit = el("button", "link", "Edit"); edit.onclick = editMode;
+    const del = el("button", "link danger", "Delete"); del.onclick = confirmMode;
+    acts.append(copy, edit, del);
+    body.replaceChildren(el("p", "", r.text), facts, acts);
+  };
+  const editMode = () => {
+    const ta = el("textarea"); ta.value = r.text; ta.setAttribute("aria-label", "Edit transcript");
+    const acts = el("div", "acts"), save = el("button", "btn", "Save changes"), cancel = el("button", "link", "Cancel");
+    save.onclick = async () => {
+      if (!ta.value.trim()) return;
+      const res = await fetch(`/api/transcriptions/${r.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ta.value, language: r.language }) });
+      if (!res.ok) return toast("Couldn't save changes");
+      toast("Changes saved"); loadHistory();
+    };
+    cancel.onclick = view; acts.append(save, cancel); body.replaceChildren(ta, acts); ta.focus();
+  };
+  const confirmMode = () => {
+    const acts = el("div", "acts"), ask = el("span", "facts", "Delete this transcript for good?");
+    const yes = el("button", "link danger", "Delete"), no = el("button", "link", "Keep it");
+    yes.onclick = async () => {
+      const res = await fetch(`/api/transcriptions/${r.id}`, { method: "DELETE" });
+      if (!res.ok) return toast("Couldn't delete");
+      toast("Transcript deleted"); loadHistory();
+    };
+    no.onclick = view; acts.append(ask, yes, no); body.replaceChildren(el("p", "", r.text), acts);
+  };
+  view(); li.append(stamp, body); return li;
+}
+$("q").oninput = renderHistory;
+
+sizeCanvas(); loadHistory();
+</script>
+</body>
+</html>
