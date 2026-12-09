@@ -9,6 +9,8 @@ from starlette.concurrency import run_in_threadpool
 
 # ---------- Database (SQLite locally, PostgreSQL/MySQL in the cloud via DATABASE_URL) ----------
 DB_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db").replace("postgres://", "postgresql://", 1)
+if DB_URL.startswith("postgresql://"):   # force the psycopg2 driver that is in requirements.txt
+    DB_URL = DB_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 Base = declarative_base()
